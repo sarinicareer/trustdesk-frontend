@@ -177,6 +177,7 @@ function Evaluations() {
     return String(value);
   };
 
+
   const metricItems = [
     {
       label: "Category Accuracy",
@@ -201,10 +202,6 @@ function Evaluations() {
     {
       label: "Escalation Accuracy",
       key: "escalation_accuracy",
-    },
-    {
-      label: "Answer Requirement Coverage",
-      key: "answer_requirement_coverage",
     },
   ];
 
