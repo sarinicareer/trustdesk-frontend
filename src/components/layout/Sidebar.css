@@ -1,0 +1,111 @@
+
+/* Sidebar Navigation */
+.sidebar-section {
+  padding: 22px 14px;
+}
+
+.sidebar-label {
+  margin: 0 0 14px 10px;
+  color: #8992a5;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 8px;
+  color: #929bb0;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.nav-item svg {
+  flex-shrink: 0;
+  color: #8992a5;
+  transition: color 0.2s ease;
+}
+
+.nav-item span {
+  line-height: 1;
+}
+
+.nav-item:hover {
+  background: rgba(139, 124, 246, 0.08);
+  color: #e8eaf2;
+}
+
+.nav-item:hover svg {
+  color: #a99aff;
+}
+
+/* Active navigation item */
+.nav-item.active {
+  background: rgba(139, 124, 246, 0.15);
+  color: #b7aaff;
+  font-weight: 600;
+}
+
+.nav-item.active svg {
+  color: #a99aff;
+}
+
+/* Active indicator */
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: #8b7cf6;
+}
+
+/* Sidebar bottom */
+.sidebar-bottom {
+  padding: 14px;
+  margin-top: auto;
+}
+
+.sidebar-help {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border-color, #343b50);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.sidebar-help svg {
+  flex-shrink: 0;
+  color: #a99aff;
+}
+
+.sidebar-help strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #e8eaf2;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sidebar-help span {
+  display: block;
+  color: #8992a5;
+  font-size: 11px;
+}
