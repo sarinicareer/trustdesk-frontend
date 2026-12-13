@@ -1,184 +1,244 @@
 
-import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, Send } from "lucide-react";
-
-import { useAuth } from "../context/AuthContext";
-import { createTicket } from "../api/tickets";
-
+import { useEffect, useState } from "react";
+import { createTicket, getCustomerOrders } from "../api/tickets";
 import "./CreateTicket.css";
 
-function CreateTicket() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-
+function CreateTicket({ user, onTicketCreated, onClose }) {
   const [formData, setFormData] = useState({
     subject: "",
     body: "",
-    channel: "email",
+    channel: "web",
     order_id: "",
   });
 
-  const [loading, setLoading] = useState(false);
+  const [orders, setOrders] = useState([]);
+  const [loadingOrders, setLoadingOrders] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const handleChange = (event) => {
-    const { name, value } = event.target;
+  const customerId = user?.customer_id || user?.id;
 
-    setFormData((previous) => ({
-      ...previous,
+  useEffect(() => {
+    const fetchOrders = async () => {
+      if (!customerId) {
+        setError("Customer information is unavailable. Please log in again.");
+        setLoadingOrders(false);
+        return;
+      }
+
+      try {
+        setLoadingOrders(true);
+        setError("");
+
+        const response = await getCustomerOrders(customerId);
+
+        setOrders(
+          Array.isArray(response)
+            ? response
+            : response?.orders || []
+        );
+      } catch (err) {
+        console.error("Failed to fetch customer orders:", err);
+        setError(
+          err.response?.data?.detail ||
+            "Unable to load your orders. You can still submit a ticket without selecting an order."
+        );
+      } finally {
+        setLoadingOrders(false);
+      }
+    };
+
+    fetchOrders();
+  }, [customerId]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
       [name]: value,
     }));
   };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
     setError("");
     setSuccess("");
 
-    // Customer login response should contain the customer ID.
-    const customerId = user?.customer_id || user?.id;
-
-    if (!customerId) {
-      setError("Customer ID is missing. Please log in again.");
+    if (!formData.subject.trim() || !formData.body.trim()) {
+      setError("Please enter both a subject and description.");
       return;
     }
 
-    const payload = {
-      customer_id: customerId,
-      subject: formData.subject.trim(),
-      body: formData.body.trim(),
-      channel: formData.channel,
-      order_id: formData.order_id.trim() || null,
-    };
+    if (!customerId) {
+      setError("Customer information is missing. Please log in again.");
+      return;
+    }
 
     try {
-      setLoading(true);
+      setSubmitting(true);
 
-      const response = await createTicket(payload);
+      const payload = {
+        customer_id: customerId,
+        subject: formData.subject.trim(),
+        body: formData.body.trim(),
+        channel: formData.channel,
+        order_id: formData.order_id || null,
+      };
+
+      await createTicket(payload);
 
       setSuccess("Your ticket has been created successfully!");
 
-      console.log("Created ticket:", response);
+      setFormData({
+        subject: "",
+        body: "",
+        channel: "web",
+        order_id: "",
+      });
 
-      setTimeout(() => {
-        navigate("/dashboard");
-      }, 1200);
+      if (onTicketCreated) {
+        await onTicketCreated();
+      }
+
+      if (onClose) {
+        onClose();
+      }
     } catch (err) {
-      const detail = err.response?.data?.detail;
+      console.error("Failed to create ticket:", err);
 
       setError(
-        typeof detail === "string"
-          ? detail
-          : "Unable to create your ticket. Please try again."
+        err.response?.data?.detail ||
+          "Failed to create ticket. Please try again."
       );
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="create-ticket-page">
-      <div className="create-ticket-heading">
-        <Link to="/dashboard" className="back-link">
-          <ArrowLeft size={17} />
-          Back to Dashboard
-        </Link>
-
-        <h1>Create Support Ticket</h1>
-        <p>Tell us about the issue you're experiencing.</p>
-      </div>
-
+    <div className="create-ticket-container">
       <div className="create-ticket-card">
-        <form onSubmit={handleSubmit}>
-          <div className="ticket-form-field">
-            <label htmlFor="subject">Subject</label>
+        <div className="create-ticket-header">
+          <div>
+            <h2>Create a Support Ticket</h2>
+            <p>
+              Tell us about your issue. Our support team will help you.
+            </p>
+          </div>
 
+          {onClose && (
+            <button
+              type="button"
+              className="close-ticket-btn"
+              onClick={onClose}
+              aria-label="Close"
+            >
+              ×
+            </button>
+          )}
+        </div>
+
+        {error && <div className="ticket-error">{error}</div>}
+        {success && <div className="ticket-success">{success}</div>}
+
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label htmlFor="subject">Subject</label>
             <input
               id="subject"
-              name="subject"
               type="text"
+              name="subject"
               placeholder="Briefly describe your issue"
               value={formData.subject}
               onChange={handleChange}
-              minLength={3}
-              maxLength={500}
               required
             />
           </div>
 
-          <div className="ticket-form-field">
+          <div className="form-group">
             <label htmlFor="body">Description</label>
-
             <textarea
               id="body"
               name="body"
-              rows={6}
               placeholder="Explain your issue in detail..."
               value={formData.body}
               onChange={handleChange}
+              rows={5}
               required
             />
           </div>
 
-          <div className="ticket-form-row">
-            <div className="ticket-form-field">
-              <label htmlFor="channel">Channel</label>
-
-              <select
-                id="channel"
-                name="channel"
-                value={formData.channel}
-                onChange={handleChange}
-                required
-              >
-                <option value="email">Email</option>
-                <option value="chat">Chat</option>
-              </select>
-            </div>
-
-            <div className="ticket-form-field">
-              <label htmlFor="order_id">
-                Order ID <span>(Optional)</span>
-              </label>
-
-              <input
-                id="order_id"
-                name="order_id"
-                type="text"
-                placeholder="Enter your order ID"
-                value={formData.order_id}
-                onChange={handleChange}
-              />
-            </div>
+          <div className="form-group">
+            <label htmlFor="channel">Channel</label>
+            <select
+              id="channel"
+              name="channel"
+              value={formData.channel}
+              onChange={handleChange}
+            >
+              <option value="web">Web</option>
+              <option value="email">Email</option>
+              <option value="chat">Chat</option>
+              <option value="phone">Phone</option>
+            </select>
           </div>
 
-          {error && (
-            <div className="ticket-form-error">
-              {error}
-            </div>
-          )}
+          <div className="form-group">
+            <label htmlFor="order_id">
+              Related Order <span className="optional-label">(Optional)</span>
+            </label>
 
-          {success && (
-            <div className="ticket-form-success">
-              {success}
-            </div>
-          )}
+            <select
+              id="order_id"
+              name="order_id"
+              value={formData.order_id}
+              onChange={handleChange}
+              disabled={loadingOrders || orders.length === 0}
+            >
+              <option value="">
+                {loadingOrders
+                  ? "Loading your orders..."
+                  : orders.length === 0
+                    ? "No orders available"
+                    : "Select an order (optional)"}
+              </option>
 
-          <div className="ticket-form-actions">
-            <Link to="/dashboard" className="cancel-ticket-button">
-              Cancel
-            </Link>
+              {orders.map((order) => (
+                <option key={order.order_id} value={order.order_id}>
+                  {order.order_id} — {order.status}
+                  {order.total != null
+                    ? ` — ${order.currency || ""} ${order.total}`
+                    : ""}
+                </option>
+              ))}
+            </select>
+
+            <small>
+              Select the order related to your issue, if applicable.
+            </small>
+          </div>
+
+          <div className="create-ticket-actions">
+            {onClose && (
+              <button
+                type="button"
+                className="cancel-ticket-btn"
+                onClick={onClose}
+                disabled={submitting}
+              >
+                Cancel
+              </button>
+            )}
 
             <button
               type="submit"
-              className="submit-ticket-button"
-              disabled={loading}
+              className="submit-ticket-btn"
+              disabled={submitting}
             >
-              <Send size={16} />
-              {loading ? "Submitting..." : "Submit Ticket"}
+              {submitting ? "Submitting..." : "Submit Ticket"}
             </button>
           </div>
         </form>
