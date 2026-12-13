@@ -67,3 +67,17 @@ export const getTicketContext = async (ticketId) => {
 
   return response.data;
 };
+
+export const getCustomerOrders = async (customerId) => {
+  const response = await api.get(
+    `/orders/customer/${customerId}`,
+    {
+      params: {
+        skip: 0,
+        limit: 100,
+      },
+    }
+  );
+
+  return response.data;
+};
